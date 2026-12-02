@@ -16,7 +16,9 @@
 │   └── vite.config.ts        dev server 配置（open: false）
 ├── backend/                  FastAPI（Python） 后端
 │   ├── app/routers/resource.py  通用查询/导出/登记/动作接口
+│   ├── app/routers/evidence.py  佐证册/发表凭据/引用请求接口
 │   ├── app/services/<key>.py    每个模块独立领域逻辑
+│   ├── app/services/evidence.py 原片授权、佐证核对、凭据与引用规则
 │   ├── app/services/base.py     共享服务骨架
 │   └── app/store.py          内存数据仓库与示例数据
 ├── .gitignore
@@ -75,3 +77,25 @@ npm run dev
 - 各模块的校验和状态流转位于对应的服务文件中。
 - 列表接口统一返回 `{ items, total, page, size }`，动作接口统一返回 `{ ok, message }`。
 - 状态流转只允许在 `app/services` 里改，路由层不做业务判断。
+
+## 佐证册、发表凭据与引用（影像→研究成果）
+
+研究成果的原片佐证不走通用资源表，而由 `app/services/evidence.py` 统一管理三张证据域聚合表
+（`photo_grant` 授权、`publication_request` 发表请求/凭据、`citation_request` 引用请求），
+它们不出现在运营概览与工作台中，只能通过 `/api/evidence/*` 接口访问。
+
+- 摄影组把影像归档后，用 `POST /api/evidence/grants` 对指定研究稿开放引用；未归档或缺少授权出处会被拒绝。
+- 成果编辑在研究成果行点击「佐证册」（`/research_output/:id/evidence`）核对原片及授权出处；
+  只有「已归档 + 对本稿授权 + 已核对」的原片才能进入发表凭据。
+- 标记发表（`POST .../publication`）时若存在未核对补片，默认保留原申请为「待核」，
+  不返回有效凭据；核对后用 `.../publication/continue` 续办原请求。
+  也可以 `mode=publish_verified` 只按已核对原片立即发表，未核对补片不会被悄悄计入。
+- 发表凭据是发表时刻的不可变快照（片号、授权出处固化）；原片重新归档更换片号
+  （`POST /api/evidence/photos/{id}/rearchive`）不影响旧凭据与旧引用。
+- 引用端（`POST .../citation`）必须核对发表凭据：已发表可登记，待核则提示等待且不记为已引用；
+  发表完成后引用人可对原引用请求 `POST /api/evidence/citation/{id}/continue` 续登记。
+- 升级前没有原片凭据的引用仍可打开，片号与授权出处显示「未登记」。
+- 工作台研究成果上的通用「标记发表 / 记录引用」动作也委托同一套佐证规则，不能绕过凭据。
+
+后端测试：`python -m unittest tests.test_evidence_flow`（领域流程）与
+`python -I tests/http_acceptance.py`（需先启动服务，HTTP 端到端验收）。

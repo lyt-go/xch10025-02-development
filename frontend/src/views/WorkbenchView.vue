@@ -94,6 +94,14 @@
             >
               {{ action }}
             </button>
+            <RouterLink
+              v-if="meta.key === 'research_output'"
+              class="link evidence-link"
+              :data-testid="`evidence-booklet-${row.id}`"
+              :to="`/research_output/${row.id}/evidence`"
+            >
+              佐证册
+            </RouterLink>
           </td>
         </tr>
         <tr v-if="!rows.length">
@@ -160,7 +168,7 @@ const {
   createValues, createWarnings, expandedRow, currentRole, canCreate, crossRefs,
   stats, statusSummary, getRowRefs, toggleRowRefs, getAvailableActions,
   isWarnAction, isActionDisabled, onFieldChange, resetFilters, exportRows,
-  openCreate, submitCreate, runAction,
+  openCreate, submitCreate, runAction, reload,
 } = useWorkbench(() => props.moduleKey)
 </script>
 
@@ -246,6 +254,7 @@ const {
 .ref-status { color: #94a3b8; }
 .action-warn { color: #b42318 !important; }
 .action-disabled { opacity: 0.4; cursor: not-allowed; }
+.evidence-link { white-space: nowrap; text-decoration: none; margin-left: 4px; }
 .field-warn { color: #b45309; font-weight: normal; }
 .legend-item { margin-right: 12px; color: #94a3b8; font-size: 12px; }
 .legend-active { color: #1f2937; font-weight: 500; }

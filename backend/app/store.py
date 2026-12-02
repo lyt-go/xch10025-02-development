@@ -27,6 +27,12 @@ class Store:
                 ],
             )
 
+    # 业务模块（出现在工作台/概览中）；证据域聚合只通过佐证册接口访问。
+    BUSINESS_MODULES = tuple(
+        name for name in SEED_ROWS
+        if name not in ("photo_grant", "publication_request", "citation_request")
+    )
+
     def connect(self):
         return sqlite3.connect(self.path, timeout=10)
 
@@ -53,6 +59,9 @@ class Store:
         return json.loads(row[0]) if row else []
 
     def module_names(self):
+        return sorted(self.BUSINESS_MODULES)
+
+    def all_module_names(self):
         return sorted(SEED_ROWS)
 
     def rows(self, module):
@@ -69,9 +78,13 @@ class Store:
     def overview(self):
         with closing(self.connect()) as db:
             modules = []
+            business = set(self.BUSINESS_MODULES)
             for key, encoded in db.execute(
                 "SELECT name, records FROM modules ORDER BY name"
             ):
+                # 证据域聚合（授权/发表/引用）不属于工作台业务模块
+                if key not in business:
+                    continue
                 rows = json.loads(encoded)
                 modules.append(
                     dict(
